@@ -19,3 +19,7 @@ class Node:
 
     def toRight(self, right_node):
         self.right = right_node
+
+    def setSplit(self, feature_index, threshold):
+        self.feature_index = feature_index
+        self.threshold = threshold

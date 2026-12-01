@@ -10,12 +10,15 @@ from node import Node
 
 def buildTree(max_depth , reg_lambda , gamma , min_child_weight, feature_instances : NDArray[np.float64] , gradients: NDArray[np.float64], hessians: NDArray[np.float64]):
 
-    root_node = Node(feature_instances , gradients, hessians)
+    G = np.sum(gradients)
+    H = np.sum(hessians)
+
+    weight = -G / (H + reg_lambda)
+
+    root_node = Node(feature_instances , gradients, hessians , weight)
 
     if max_depth == 0 : return root_node    
 
-    G = np.sum(gradients)
-    H = np.sum(hessians)
 
     m = feature_instances.shape[1] 
 
@@ -53,6 +56,10 @@ def buildTree(max_depth , reg_lambda , gamma , min_child_weight, feature_instanc
 
     final_order = np.argsort(feature_instances[: , optimal_feature_index] , kind="stable")
 
+    sorted_values = feature_instances[final_order, optimal_feature_index]
+    threshold = (sorted_values[optimal_row_index] + sorted_values[optimal_row_index + 1]) / 2
+    root_node.setSplit(optimal_feature_index, threshold)
+
     left_feature_instance = feature_instances[final_order][0 : optimal_row_index+1]
     right_feature_instance = feature_instances[final_order][optimal_row_index+1 : ]
 
@@ -64,4 +71,17 @@ def buildTree(max_depth , reg_lambda , gamma , min_child_weight, feature_instanc
 
     root_node.toLeft(buildTree(max_depth-1, reg_lambda, gamma, min_child_weight, left_feature_instance, left_gradients, left_hessians))
     root_node.toRight(buildTree(max_depth-1, reg_lambda, gamma, min_child_weight, right_feature_instance, right_gradients, right_hessians))
+
     return root_node
+
+def predict_one(node, x):
+    while node.left is not None:
+        if x[node.feature_index] <= node.threshold:
+            node = node.left
+        else:
+            node = node.right
+    return node.weight
+
+
+def predict_val(root_node, X: NDArray[np.float64]) -> NDArray[np.float64]:
+    return np.array([predict_one(root_node, x) for x in X])
