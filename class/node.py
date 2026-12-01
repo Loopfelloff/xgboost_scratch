@@ -13,6 +13,8 @@ class Node:
         self.gradients = gradients
         self.hessians = hessians
         self.weight = weight
+        self.left = None
+        self.right = None
 
     def toLeft(self , left_node):
         self.left = left_node
